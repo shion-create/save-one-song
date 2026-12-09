@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1年1曲 セーブワンソング</title>
+<meta name="claude:search" content="1980年から2025年まで、各年の邦楽ヒット曲4曲から1曲だけを選んで残していくゲーム。黒地に金色の大きな西暦、白枠のジャケットカードと黄色のSAVEボタンが並び、再生ボタンで自動生成のイメージ音が鳴る。最後に自分だけの46曲プレイリストと、みんなが選んだ曲の割合を見比べられる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 深夜のレコード棚。黒い部屋で金色の年号だけが光る
+   IDEA: 年ごとの「1枚だけ持ち帰れる」レコード棚
+   PICTURE: 大きな金色の西暦と、白枠ジャケット4枚＋黄色のSAVE
+   COLOUR and TYPE: 黒#0b0a09／金#f5b70a／黄ボタン#ffc20e。明朝の年号、Oswald＋Zen Kaku Gothicの見出し
+   LAYOUT: 上に年号、中央にカード列、四隅に操作（FAST MODE・閉じる・前の年・音量） */
+:root{color-scheme:dark;--bg:#0b0a09;--ink:#f4efe6;--gold:#f5b70a;--btn:#ffc20e;--line:#3a352c;--panel:#151310;--mute:#a89f8f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 50% 46%,transparent 0 46px,rgba(255,255,255,.025) 47px 48px),radial-gradient(circle at 50% 40%,rgba(245,183,10,.08),transparent 60%)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.cond{font-family:Oswald,"Zen Kaku Gothic New",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hud{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:18px max(3vw,14px) 0}
+.pill{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.4);color:var(--ink);border:1.5px solid #6b6252;border-radius:999px;padding:8px 16px;min-height:44px;font-size:14px;font-weight:600}
+.sw{width:38px;height:20px;border-radius:99px;background:#555;position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+[aria-pressed=true] .sw{background:var(--btn)}[aria-pressed=true] .sw::after{transform:translateX(18px)}
+.round{justify-self:end;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.4);border:1.5px solid #6b6252;color:var(--ink);font-size:20px;display:grid;place-items:center}
+.yrbox{text-align:center}
+.yr{font-family:"Shippori Mincho B1",serif;font-weight:800;color:var(--gold);font-size:clamp(56px,8vw,96px);line-height:1;letter-spacing:.01em;text-shadow:0 0 30px rgba(245,183,10,.25)}
+.era{font-size:14px;color:var(--mute);margin-top:4px;font-weight:700}
+.bar{width:min(320px,60vw);height:4px;background:#2a2620;border-radius:9px;margin:10px auto 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+@media(max-width:600px){.pill .lbl{display:none}}
+</style>
+<header class="hud">
+  <button class="pill cond" id="fast" aria-pressed="false" title="アニメーションを省いてすぐ次の年へ"><span class="sw"></span><span class="lbl">Fast mode</span></button>
+  <div class="yrbox"><div class="yr" id="yr">1980</div><div class="era" id="era">昭和55年 ・ 1 / 46</div><div class="bar"><i id="bar"></i></div></div>
+  <button class="round" id="close" aria-label="結果を見る">✕</button>
+</header>
+
+<style>
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:22px max(3vw,14px) 110px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2vw,28px)}
+.card{display:flex;flex-direction:column;gap:10px;transition:opacity .25s,transform .25s}
+.card.out{opacity:.15;transform:scale(.96)}.card.win{transform:translateY(-8px)}
+.art{position:relative;background:#f4f1ea;padding:8px;border-radius:8px;box-shadow:0 18px 30px -18px #000}
+.art svg{display:block;width:100%;aspect-ratio:1/1;border-radius:2px}
+.play{position:absolute;right:16px;bottom:16px;width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);background:rgba(10,9,8,.72);color:var(--gold);display:grid;place-items:center;backdrop-filter:blur(3px)}
+.play svg{width:18px;height:18px;aspect-ratio:auto}
+.play.on{background:var(--gold);color:#111}
+.info{border:1.5px solid #8a816f;border-radius:6px;background:rgba(14,13,11,.85);text-align:center;padding:12px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1}
+.ti{color:var(--gold);font-weight:900;font-size:clamp(16px,1.6vw,20px);line-height:1.3}
+.ar{font-weight:700;font-size:14px;color:var(--ink);opacity:.92}
+.save{margin-top:auto;transform:translateY(6px);background:var(--btn);color:#111;border:0;border-radius:3px;padding:6px 26px;min-height:40px;font-weight:600;font-size:16px}
+.save:hover{background:#ffd54a}
+.ls{font-size:12px;color:var(--mute);margin-top:8px}.ls a{color:var(--mute)}
+.gen{font-size:12px;color:var(--mute);text-align:center;margin-top:20px}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main class="wrap" id="play">
+  <div class="grid" id="grid" aria-live="polite"></div>
+  <p class="gen">ジャケット画像とイメージ音は、このページが曲名から自動生成したオリジナルです（実際の楽曲・ジャケットではありません）。</p>
+</main>
+
+<style>
+.res{display:none;position:relative;z-index:1;max-width:980px;margin:0 auto;padding:10px max(3vw,14px) 120px}
+.res.on{display:block}
+.rh{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
+.rh h2{font-family:"Shippori Mincho B1",serif;color:var(--gold);font-size:clamp(30px,4vw,44px);margin:0;line-height:1.1}
+.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .save{transform:none;padding:8px 20px;min-height:44px}
+.tabs{display:flex;gap:8px;margin:18px 0 12px}
+.tab{background:transparent;color:var(--ink);border:1.5px solid #6b6252;border-radius:999px;padding:6px 16px;min-height:44px;font-weight:700}
+.tab[aria-selected=true]{background:var(--gold);color:#111;border-color:var(--gold)}
+.list{border:1.5px solid var(--line);border-radius:8px;background:var(--panel)}
+.row{display:grid;grid-template-columns:62px 52px minmax(0,1fr) minmax(0,200px);gap:14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.ry{font-family:"Shippori Mincho B1",serif;color:var(--gold);font-size:22px}
+.th svg{display:block;width:52px;height:52px;border:3px solid #f4f1ea;border-radius:3px}
+.rs b{display:block;color:var(--ink);line-height:1.35}.rs span{font-size:13px;color:var(--mute)}
+.pct{font-size:13px;color:var(--mute)}
+.meter{height:6px;border-radius:9px;background:#2a2620;overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:var(--gold)}
+.skip{color:var(--mute);font-style:italic}
+@media(max-width:640px){.row{grid-template-columns:52px 44px minmax(0,1fr)}.th svg{width:44px;height:44px}.row .cm{grid-column:3}.ry{font-size:18px}}
+</style>
+<section class="res" id="res">
+  <div class="rh">
+    <div><h2>あなたが残した曲</h2><p class="note" id="sum"></p></div>
+    <div class="acts">
+      <button class="save cond" id="copy">リストをコピー</button>
+      <button class="pill" id="back">選び直す</button>
+      <button class="pill" id="reset">最初から</button>
+    </div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-v="mine">自分の選択</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="all">みんなの1位</button>
+  </div>
+  <div class="list" id="list"></div>
+  <p class="note" id="status">みんなの結果を読み込み中…</p>
+</section>
+
+<style>
+.foot{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:0 max(1.5vw,12px) 14px;pointer-events:none}
+.foot>*{pointer-events:auto}
+.prev{color:var(--gold);font-weight:600}
+.prev:disabled{opacity:.35;cursor:default}
+.snd{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.vol{display:flex;align-items:center;background:rgba(0,0,0,.55);border:1.5px solid #6b6252;border-radius:999px;padding:8px 14px;width:180px}
+.vol input{width:100%;accent-color:var(--btn)}
+.mrow{display:flex;gap:8px}
+.mbtn{color:var(--gold);border-color:var(--gold)}
+@media(max-width:600px){.vol{width:130px}}
+</style>
+<footer class="foot">
+  <button class="pill cond prev" id="prev">← 前の年</button>
+  <div class="snd">
+    <label class="vol" aria-label="音量"><input type="range" id="vol" min="0" max="100" value="60"></label>
+    <div class="mrow"><button class="pill cond mbtn" id="bgm" aria-pressed="false">BGMをオン</button></div>
+  </div>
+</footer>
+
+<script>
+{
+const D=[
+[1980,[["青い珊瑚礁","松田聖子"],["ダンシング・オールナイト","もんた&ブラザーズ"],["ライディーン","YMO"],["さよならの向う側","山口百恵"]]],
+[1981,[["ルビーの指環","寺尾聰"],["君は天然色","大滝詠一"],["セーラー服と機関銃","薬師丸ひろ子"],["ギンギラギンにさりげなく","近藤真彦"]]],
+[1982,[["少女A","中森明菜"],["待つわ","あみん"],["赤いスイートピー","松田聖子"],["チャコの海岸物語","サザンオールスターズ"]]],
+[1983,[["時をかける少女","原田知世"],["君に、胸キュン。","YMO"],["禁区","中森明菜"],["天国のキッス","松田聖子"]]],
+[1984,[["涙のリクエスト","チェッカーズ"],["飾りじゃないのよ涙は","中森明菜"],["雨音はショパンの調べ","小林麻美"],["モニカ","吉川晃司"]]],
+[1985,[["ミ・アモーレ","中森明菜"],["セーラー服を脱がさないで","おニャン子クラブ"],["なんてったってアイドル","小泉今日子"],["フレンズ","REBECCA"]]],
+[1986,[["DESIRE -情熱-","中森明菜"],["CHA-CHA-CHA","石井明美"],["My Revolution","渡辺美里"],["B・BLUE","BOØWY"]]],
+[1987,[["STAR LIGHT","光GENJI"],["Get Wild","TM NETWORK"],["難破船","中森明菜"],["CATCH ME","中山美穂"]]],
+[1988,[["パラダイス銀河","光GENJI"],["You were mine","久保田利伸"],["FU-JI-TSU","工藤静香"],["とんぼ","長渕剛"]]],
+[1989,[["Diamonds","プリンセス プリンセス"],["川の流れのように","美空ひばり"],["淋しい熱帯魚","Wink"],["黄砂に吹かれて","工藤静香"]]],
+[1990,[["おどるポンポコリン","B.B.クィーンズ"],["さよなら人類","たま"],["真夏の果実","サザンオールスターズ"],["愛は勝つ","KAN"]]],
+[1991,[["ラブ・ストーリーは突然に","小田和正"],["SAY YES","CHAGE&ASKA"],["どんなときも。","槇原敬之"],["Eyes to me","DREAMS COME TRUE"]]],
+[1992,[["君がいるだけで","米米CLUB"],["世界中の誰よりきっと","中山美穂&WANDS"],["ZERO","B'z"],["ガラガラヘビがやってくる","とんねるず"]]],
+[1993,[["負けないで","ZARD"],["YAH YAH YAH","CHAGE&ASKA"],["愛のままにわがままに 僕は君だけを傷つけない","B'z"],["ロード","THE 虎舞竜"]]],
+[1994,[["innocent world","Mr.Children"],["BOY MEETS GIRL","trf"],["恋しさと せつなさと 心強さと","篠原涼子 with t.komuro"],["今夜はブギー・バック","小沢健二 featuring スチャダラパー"]]],
+[1995,[["LOVE LOVE LOVE","DREAMS COME TRUE"],["WOW WAR TONIGHT","H Jungle with t"],["Overnight Sensation","trf"],["HELLO","福山雅治"]]],
+[1996,[["Don't wanna cry","安室奈美恵"],["DEPARTURES","globe"],["名もなき詩","Mr.Children"],["アジアの純真","PUFFY"]]],
+[1997,[["CAN YOU CELEBRATE?","安室奈美恵"],["HOWEVER","GLAY"],["White Love","SPEED"],["硝子の少年","KinKi Kids"]]],
+[1998,[["Automatic","宇多田ヒカル"],["HONEY","L'Arc~en~Ciel"],["夜空ノムコウ","SMAP"],["ピンク スパイダー","hide with Spread Beaver"]]],
+[1999,[["LOVEマシーン","モーニング娘。"],["First Love","宇多田ヒカル"],["だんご3兄弟","速水けんたろう・茂森あゆみ"],["Boys & Girls","浜崎あゆみ"]]],
+[2000,[["TSUNAMI","サザンオールスターズ"],["桜坂","福山雅治"],["SEASONS","浜崎あゆみ"],["ギブス","椎名林檎"]]],
+[2001,[["Dearest","浜崎あゆみ"],["Can You Keep A Secret?","宇多田ヒカル"],["小さな恋のうた","MONGOL800"],["fragile","Every Little Thing"]]],
+[2002,[["ワダツミの木","元ちとせ"],["亜麻色の髪の乙女","島谷ひとみ"],["大きな古時計","平井堅"],["楽園ベイベー","RIP SLYME"]]],
+[2003,[["世界に一つだけの花","SMAP"],["雪の華","中島美嘉"],["さくら（独唱）","森山直太朗"],["上海ハニー","ORANGE RANGE"]]],
+[2004,[["瞳をとじて","平井堅"],["花","ORANGE RANGE"],["Sign","Mr.Children"],["マツケンサンバII","松平健"]]],
+[2005,[["青春アミーゴ","修二と彰"],["さくら","ケツメイシ"],["Butterfly","倖田來未"],["粉雪","レミオロメン"]]],
+[2006,[["Real Face","KAT-TUN"],["千の風になって","秋川雅史"],["気分上々↑↑","mihimaru GT"],["三日月","絢香"]]],
+[2007,[["蕾","コブクロ"],["Love so sweet","嵐"],["ポリリズム","Perfume"],["メルト","ryo feat. 初音ミク"]]],
+[2008,[["そばにいるね","青山テルマ feat. SoulJa"],["羞恥心","羞恥心"],["truth","嵐"],["キセキ","GReeeeN"]]],
+[2009,[["RIVER","AKB48"],["YELL","いきものがかり"],["Butterfly","木村カエラ"],["WILD","安室奈美恵"]]],
+[2010,[["ヘビーローテーション","AKB48"],["会いたくて 会いたくて","西野カナ"],["トイレの神様","植村花菜"],["GENIE","少女時代"]]],
+[2011,[["フライングゲット","AKB48"],["マル・マル・モリ・モリ!","薫と友樹、たまにムック。"],["PONPONPON","きゃりーぱみゅぱみゅ"],["千本桜","黒うさP feat. 初音ミク"]]],
+[2012,[["つけまつける","きゃりーぱみゅぱみゅ"],["ギンガムチェック","AKB48"],["夜の踊り子","サカナクション"],["サラバ、愛しき悲しみたちよ","ももいろクローバーZ"]]],
+[2013,[["恋するフォーチュンクッキー","AKB48"],["紅蓮の弓矢","Linked Horizon"],["潮騒のメモリー","天野春子（小泉今日子）"],["RPG","SEKAI NO OWARI"]]],
+[2014,[["ようかい体操第一","Dream5"],["Dragon Night","SEKAI NO OWARI"],["R.Y.U.S.E.I.","三代目 J Soul Brothers"],["Darling","西野カナ"]]],
+[2015,[["SUN","星野源"],["私以外私じゃないの","ゲスの極み乙女。"],["シュガーソングとビターステップ","UNISON SQUARE GARDEN"],["クリスマスソング","back number"]]],
+[2016,[["恋","星野源"],["前前前世","RADWIMPS"],["PPAP","ピコ太郎"],["サイレントマジョリティー","欅坂46"]]],
+[2017,[["打上花火","DAOKO×米津玄師"],["不協和音","欅坂46"],["EXCITE","三浦大知"],["インフルエンサー","乃木坂46"]]],
+[2018,[["Lemon","米津玄師"],["U.S.A.","DA PUMP"],["マリーゴールド","あいみょん"],["パプリカ","Foorin"]]],
+[2019,[["Pretender","Official髭男dism"],["白日","King Gnu"],["まちがいさがし","菅田将暉"],["紅蓮華","LiSA"]]],
+[2020,[["炎","LiSA"],["Make you happy","NiziU"],["うっせぇわ","Ado"],["感電","米津玄師"]]],
+[2021,[["怪物","YOASOBI"],["Cry Baby","Official髭男dism"],["踊り子","Vaundy"],["Gifted.","BE:FIRST"]]],
+[2022,[["新時代","Ado"],["ダンスホール","Mrs. GREEN APPLE"],["KICK BACK","米津玄師"],["Subtitle","Official髭男dism"]]],
+[2023,[["アイドル","YOASOBI"],["ケセラセラ","Mrs. GREEN APPLE"],["地球儀","米津玄師"],["唱","Ado"]]],
+[2024,[["Bling-Bang-Bang-Born","Creepy Nuts"],["ライラック","Mrs. GREEN APPLE"],["はいよろこんで","こっちのけんと"],["GOAT","Number_i"]]],
+[2025,[["IRIS OUT","米津玄師"],["ROSE","HANA"],["怪獣","サカナクション"],["クスシキ","Mrs. GREEN APPLE"]]]
+];
+const N=D.length,KEY="saveone-jp-v1",PREF="saveone-jp-pref";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eraOf=y=>y<1989?0:y<2019?1:2;
+const eraTxt=y=>{const e=eraOf(y),n=[y-1925,y-1988,y-2018][e];return ["昭和","平成","令和"][e]+(n===1?"元":n)+"年"};
+let picks={},idx=0,view="mine",community=null,db=null,uid=null,saved="",fast=false,vol=.6,busy=false;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.picks){picks=s.picks;idx=Math.min(s.idx||0,N)}}catch(e){}
+try{const p=JSON.parse(localStorage.getItem(PREF)||"null");if(p){fast=!!p.fast;if(typeof p.vol==="number")vol=p.vol}}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({picks,idx}))}catch(e){}};
+const savePref=()=>{try{localStorage.setItem(PREF,JSON.stringify({fast,vol}))}catch(e){}};
+
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- オリジナルのジャケット生成 ---------- */
+function cover(t,a,y,small){
+  const h=hash(t+"|"+a),r=rng(h),e=eraOf(y),id="c"+h+(small?"s":"");
+  const hue=Math.floor(r()*360),c1=`hsl(${hue} 70% 52%)`,c2=`hsl(${(hue+35)%360} 70% 22%)`,c3=`hsl(${(hue+170)%360} 85% 68%)`,c4=`hsl(${(hue+60)%360} 90% 82%)`;
+  let art="";
+  if(e===0){ /* 昭和：夕日とストライプ */
+    const cy=46+r()*14;
+    art=`<rect width="100" height="100" fill="url(#${id}g)"/><circle cx="${30+r()*40}" cy="${cy}" r="${20+r()*8}" fill="${c4}"/>`+
+      [0,1,2,3,4,5].map(i=>`<rect x="0" y="${cy+4+i*5.2}" width="100" height="${1.2+i*.5}" fill="${c2}"/>`).join("")+
+      `<rect y="${cy+30}" width="100" height="40" fill="${c2}"/><path d="M0 ${cy+30} L100 ${cy+22} V100 H0Z" fill="${c1}" opacity=".35"/>`;
+  }else if(e===1){ /* 平成：網点と斜めの帯 */
+    const dots=[];for(let i=0;i<9;i++)for(let j=0;j<9;j++){const rr=.6+(i+j)/18*3.2;dots.push(`<circle cx="${6+i*11}" cy="${6+j*11}" r="${rr}" fill="${c3}"/>`)}
+    art=`<rect width="100" height="100" fill="${c2}"/>${dots.join("")}<rect x="-20" y="${30+r()*20}" width="160" height="${14+r()*10}" fill="${c1}" transform="rotate(${-18-r()*14} 50 50)"/><rect x="-20" y="${58+r()*10}" width="160" height="5" fill="${c4}" transform="rotate(${-18-r()*14} 50 50)"/>`;
+  }else{ /* 令和：やわらかい光のかたまり */
+    art=`<rect width="100" height="100" fill="${c2}"/>`+[0,1,2].map(i=>`<circle cx="${15+r()*70}" cy="${15+r()*70}" r="${24+r()*22}" fill="url(#${id}r${i})"/>`).join("")+
+      [1,2,3].map(i=>`<line x1="0" y1="${i*25}" x2="100" y2="${i*25}" stroke="#fff" stroke-opacity=".12" stroke-width=".4"/><line x1="${i*25}" y1="0" x2="${i*25}" y2="100" stroke="#fff" stroke-opacity=".12" stroke-width=".4"/>`).join("");
+  }
+  const defs=`<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c3}"/></linearGradient>`+
+    [c1,c3,c4].map((c,i)=>`<radialGradient id="${id}r${i}"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("");
+  let txt="";
+  if(!small){
+    const fs=t.length>14?5.2:t.length>8?6.6:8.4,font=e===0?"'Shippori Mincho B1',serif":"'Zen Kaku Gothic New',sans-serif";
+    const tt=t.length>22?t.slice(0,21)+"…":t;
+    txt=`<text x="7" y="${e===2?90:14}" font-family="${font}" font-weight="900" font-size="${fs}" fill="#fff" style="paint-order:stroke" stroke="rgba(0,0,0,.35)" stroke-width=".6">${esc(tt)}</text><text x="7" y="${e===2?95.5:20}" font-family="'Zen Kaku Gothic New',sans-serif" font-weight="700" font-size="3.4" fill="#fff" opacity=".85">${esc(a.length>34?a.slice(0,33)+"…":a)}</text>`;
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>${defs}</defs>${art}${txt}</svg>`;
+}
+
+/* ---------- イメージ音の自動生成（Web Audio） ---------- */
+let ctx=null,master=null,cur=null,bgm=null;
+function ac(){
+  if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A();master=ctx.createGain();master.gain.value=vol;master.connect(ctx.destination)}
+  if(ctx.state==="suspended")ctx.resume();return ctx;
+}
+let noiseBuf=null;
+function noise(c){if(!noiseBuf){noiseBuf=c.createBuffer(1,c.sampleRate*.3,c.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noiseBuf}
+const mf=m=>440*2**((m-69)/12);
+function tone(c,out,list,t,f,dur,type,g0,det){
+  const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(g).connect(out);o.start(t);o.stop(t+dur+.05);list.push(o);
+}
+function kick(c,out,list,t){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(out);o.start(t);o.stop(t+.25);list.push(o)}
+function hat(c,out,list,t,v){const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noise(c);f.type="highpass";f.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+.08);list.push(s)}
+function snare(c,out,list,t){const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noise(c);f.type="bandpass";f.frequency.value=1800;g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+.2);list.push(s)}
+const PROG=[[0,5,3,4],[5,3,0,4],[0,4,5,3],[3,4,2,5],[0,3,4,4]];
+const MAJ=[0,2,4,5,7,9,11];
+function playSong(key,y,onEnd){
+  const c=ac();if(!c)return;stopSong();
+  const r=rng(hash(key)),e=eraOf(y),dec=Math.floor((y-1980)/10);
+  const bpm=[118,126,100,138,96][dec]+Math.floor(r()*10),st=60/bpm/4;
+  const root=55+Math.floor(r()*8),prog=PROG[Math.floor(r()*PROG.length)];
+  const lead=["square","sawtooth","triangle","sine","sawtooth"][dec],out=c.createGain(),list=[];
+  out.gain.value=0;out.connect(master);const t0=c.currentTime+.06;
+  out.gain.linearRampToValueAtTime(.55,t0+.1);
+  const motif=Array.from({length:16},()=>r()<.62?Math.floor(r()*7):null);
+  const BARS=4,LEN=BARS*16*st;
+  for(let rep=0;rep<2;rep++)for(let b=0;b<BARS;b++){
+    const deg=prog[b],bar=t0+rep*LEN+b*16*st,chord=[0,2,4].map(k=>root+MAJ[(deg+k)%7]+12*Math.floor((deg+k)/7));
+    chord.forEach(n=>tone(c,out,list,bar,mf(n),16*st*.95,e===0?"square":"triangle",.035,e===2?7:0));
+    for(let s=0;s<16;s++){
+      const t=bar+s*st;
+      if(s%4===0)tone(c,out,list,t,mf(root-24+MAJ[deg%7]),st*3,"sawtooth",.09);
+      if(dec===3?s===0||s===10:s%4===0)kick(c,out,list,t);
+      if(s===4||s===12)snare(c,out,list,t);
+      if(dec===3?true:s%2===0)hat(c,out,list,t,dec===3&&s%2?.05:.1);
+      const m=motif[(s+b*3)%16];
+      if(m!==null&&s%2===0)tone(c,out,list,t,mf(root+12+MAJ[(m+deg)%7]),st*1.8,lead,.07,e===1?-8:0);
+    }
+  }
+  const end=t0+2*LEN;out.gain.setValueAtTime(.55,end-.6);out.gain.linearRampToValueAtTime(0,end);
+  cur={out,list,key,tm:setTimeout(()=>{stopSong();onEnd&&onEnd()},(end-c.currentTime)*1000+80)};
+  if(bgm)bgm.g.gain.setTargetAtTime(.02,c.currentTime,.2);
+}
+function stopSong(){
+  if(!cur)return;clearTimeout(cur.tm);const c=ctx;
+  try{cur.out.gain.setTargetAtTime(0,c.currentTime,.03)}catch(e){}
+  const l=cur.list,o=cur.out;setTimeout(()=>{l.forEach(n=>{try{n.stop()}catch(e){}});o.disconnect()},150);
+  cur=null;if(bgm)bgm.g.gain.setTargetAtTime(.16,c.currentTime,.4);
+  document.querySelectorAll(".play.on").forEach(b=>{b.classList.remove("on");b.innerHTML=PLAY;b.setAttribute("aria-label",b.dataset.lbl)});
+}
+function startBgm(){
+  const c=ac();if(!c||bgm)return;const g=c.createGain();g.gain.value=.16;g.connect(master);
+  const lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=900;lp.connect(g);
+  const chords=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];let n=0,next=c.currentTime+.05;
+  const tick=()=>{while(next<c.currentTime+1){const ch=chords[n%4],list=[];ch.forEach(m=>{tone(c,lp,list,next,mf(m),2.6,"sine",.12);tone(c,lp,list,next,mf(m+12),2.4,"triangle",.03,6)});n++;next+=2.4}};
+  tick();bgm={g,iv:setInterval(tick,300)};
+}
+function stopBgm(){if(!bgm)return;clearInterval(bgm.iv);const g=bgm.g;g.gain.setTargetAtTime(0,ctx.currentTime,.2);setTimeout(()=>g.disconnect(),900);bgm=null}
+
+/* ---------- ゲーム ---------- */
+const PLAY=`<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+const STOP=`<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>`;
+const yt=(t,a)=>"https://www.youtube.com/results?search_query="+encodeURIComponent(a+" "+t);
+function renderPlay(){
+  stopSong();
+  if(idx>=N){showRes();return}
+  $("play").style.display="";$("res").classList.remove("on");
+  const [y,songs]=D[idx];
+  $("yr").textContent=y;$("era").textContent=`${eraTxt(y)} ・ ${idx+1} / ${N}`;
+  $("bar").style.width=(Object.keys(picks).length/N*100)+"%";
+  $("prev").disabled=idx===0;
+  $("grid").innerHTML=songs.map(([t,a],i)=>{const lbl=esc(`${t}のイメージ音を再生`);return `<div class="card" data-i="${i}">
+    <div class="art">${cover(t,a,y)}<button class="play" data-p="${i}" data-lbl="${lbl}" aria-label="${lbl}">${PLAY}</button></div>
+    <div class="info"><span class="ti">${esc(t)}</span><span class="ar">${esc(a)}</span>
+    <button class="save cond" data-s="${i}" aria-label="${esc(y+"年は "+t+" を残す")}">Save</button>
+    <span class="ls"><a href="${yt(t,a)}" target="_blank" rel="noopener">本物を聴く ↗</a></span></div></div>`}).join("");
+}
+function choose(i){
+  if(busy||idx>=N)return;busy=true;stopSong();
+  picks[D[idx][0]]=i;idx++;persist();
+  const go=()=>{busy=false;renderPlay();if(idx>=N)save();if(!fast)scrollTo({top:0,behavior:"smooth"})};
+  if(fast)return go();
+  document.querySelectorAll(".card").forEach(c=>c.classList.add(+c.dataset.i===i?"win":"out"));
+  setTimeout(go,420);
+}
+$("grid").addEventListener("click",e=>{
+  const p=e.target.closest(".play");
+  if(p){const i=+p.dataset.p,[y,s]=D[idx],key=s[i][0]+"|"+s[i][1];
+    if(cur&&cur.key===key){stopSong();return}
+    playSong(key,y,null);p.classList.add("on");p.innerHTML=STOP;p.setAttribute("aria-label","停止");return}
+  const s=e.target.closest(".save");if(s)choose(+s.dataset.s);
+});
+document.addEventListener("keydown",e=>{if(idx<N&&!$("res").classList.contains("on")&&/^[1-4]$/.test(e.key)&&!e.target.closest("input"))choose(+e.key-1)});
+$("prev").onclick=()=>{if($("res").classList.contains("on")){if(idx>=N){idx=N-1;delete picks[D[idx][0]];persist()}renderPlay();return}if(idx>0){idx--;delete picks[D[idx][0]];persist();renderPlay()}};
+$("close").onclick=()=>{showRes();save()};
+$("fast").onclick=()=>{fast=!fast;$("fast").setAttribute("aria-pressed",fast);savePref()};
+$("fast").setAttribute("aria-pressed",fast);
+$("vol").value=Math.round(vol*100);
+$("vol").oninput=e=>{vol=e.target.value/100;if(master)master.gain.setTargetAtTime(vol,ctx.currentTime,.05);savePref()};
+$("bgm").onclick=()=>{if(bgm){stopBgm();$("bgm").textContent="BGMをオン";$("bgm").setAttribute("aria-pressed","false")}else{startBgm();$("bgm").textContent="BGMをオフ";$("bgm").setAttribute("aria-pressed","true")}};
+$("back").onclick=()=>{idx=0;while(idx<N&&picks[D[idx][0]]!==undefined)idx++;if(idx>=N){idx=N-1;delete picks[D[N-1][0]]}persist();renderPlay()};
+$("reset").onclick=()=>{picks={};idx=0;persist();renderPlay();scrollTo(0,0)};
+
+function showRes(){
+  stopSong();$("play").style.display="none";$("res").classList.add("on");
+  const done=Object.keys(picks).length;
+  $("yr").textContent="RESULT";$("era").textContent=`${done} / ${N} 年`;$("bar").style.width=(done/N*100)+"%";
+  $("prev").disabled=false;
+  $("sum").textContent=done===N?"全46年、選び終わりました。":`${done}年分を選択済み（残り${N-done}年）。「← 前の年」でゲームに戻れます。`;
+  renderList();
+}
+function tally(){if(!community)return null;const t={};for(const p of community)for(const y in p){const v=p[y];if(v>=0&&v<4)(t[y]=t[y]||[0,0,0,0])[v]++}return t}
+function renderList(){
+  const t=tally();
+  $("list").innerHTML=D.map(([y,songs])=>{
+    const votes=t&&t[y],tot=votes?votes.reduce((a,b)=>a+b,0):0;
+    const i=view==="mine"?picks[y]:(tot?votes.indexOf(Math.max(...votes)):undefined);
+    if(i===undefined)return `<div class="row"><div class="ry">${y}</div><div class="th"></div><div class="rs skip">${view==="mine"?"未選択":"まだ投票がありません"}</div><div class="cm"></div></div>`;
+    const [tt,a]=songs[i],pc=tot?Math.round(votes[i]/tot*100):null,same=view==="all"&&picks[y]===i?"・あなたも同じ":"";
+    const cm=pc===null?`<div class="pct">集計待ち</div>`:`<div class="pct">${view==="mine"?"同じ曲を選んだ人":"得票"} ${pc}%（${tot}人中）${same}</div><div class="meter"><i style="width:${pc}%"></i></div>`;
+    return `<div class="row"><div class="ry">${y}</div><div class="th">${cover(tt,a,y,true)}</div><div class="rs"><b>${esc(tt)}</b><span>${esc(a)}</span></div><div class="cm">${cm}</div></div>`;
+  }).join("");
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b));renderList()});
+$("copy").onclick=async()=>{
+  const txt="【1年1曲 セーブワンソング】\n"+D.filter(([y])=>picks[y]!==undefined).map(([y,s])=>`${y} ${s[picks[y]][0]} / ${s[picks[y]][1]}`).join("\n");
+  try{await navigator.clipboard.writeText(txt);$("copy").textContent="コピーしました"}catch(e){$("copy").textContent="コピーできませんでした"}
+  setTimeout(()=>$("copy").textContent="リストをコピー",1800);
+};
+
+async function save(){
+  if(!db||!uid||!Object.keys(picks).length)return;
+  const s=JSON.stringify(picks);if(s===saved)return;
+  try{await db.doc("picks/"+uid).set({p:picks,t:Date.now()});saved=s;$("status").textContent="あなたの選択をみんなの集計に追加しました。"}
+  catch(e){$("status").textContent="この表示ではみんなの集計に参加できません（閲覧のみ）。自分の結果はこのまま見られます。"}
+}
+(async()=>{
+  const timer=setTimeout(()=>{if(!community)$("status").textContent="みんなの結果を読み込めませんでした。"},10000);
+  try{
+    db=await claude.use("db");const u=await claude.use("user");
+    if(!db){clearTimeout(timer);$("status").textContent="みんなの結果はこの表示では使えません。";return}
+    if(u)uid=await u.id();
+    db.collection("picks").onSnapshot(snap=>{
+      clearTimeout(timer);
+      community=snap.docs.map(d=>{const v=d.data();return v&&v.p&&typeof v.p==="object"?v.p:{}});
+      if(!snap.docs.length)$("status").textContent="まだ誰も投票していません。最初の1人になりましょう。";
+      else if(!/追加/.test($("status").textContent))$("status").textContent=`${snap.docs.length}人の選択を集計中。`;
+      if($("res").classList.contains("on"))renderList();
+    },()=>{clearTimeout(timer);$("status").textContent="みんなの結果を読み込めませんでした。"});
+    if(idx>=N)save();
+  }catch(e){clearTimeout(timer);$("status").textContent="みんなの結果を読み込めませんでした。"}
+})();
+renderPlay();
+}
+</script>
+</body>
+</html>
