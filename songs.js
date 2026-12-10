@@ -1,0 +1,60 @@
+/* 曲リスト
+   ・ジャンルごとに years の中へ「年: [曲, 曲, ...]」の形で書きます（1年に何曲でもOK。4曲がおすすめ）
+   ・t=曲名, a=歌手名, sp=SpotifyのトラックID（空なら「Spotifyで探す」リンクになります）
+   ・SpotifyのトラックIDは、Spotifyで曲の「共有」→「曲のリンクをコピー」で得られるURL
+     https://open.spotify.com/track/XXXXXXXX?si=... の XXXXXXXX の部分です
+   ・years が空のジャンルは「準備中」と表示されます */
+window.SONGS = [
+  { id: "sogo", name: "総合", note: "各年のヒット曲", years: {
+    1980: [{t:"青い珊瑚礁",a:"松田聖子",sp:""}, {t:"ダンシング・オールナイト",a:"もんた&ブラザーズ",sp:""}, {t:"ライディーン",a:"YMO",sp:""}, {t:"さよならの向う側",a:"山口百恵",sp:""}],
+    1981: [{t:"ルビーの指環",a:"寺尾聰",sp:""}, {t:"君は天然色",a:"大滝詠一",sp:""}, {t:"セーラー服と機関銃",a:"薬師丸ひろ子",sp:""}, {t:"ギンギラギンにさりげなく",a:"近藤真彦",sp:""}],
+    1982: [{t:"少女A",a:"中森明菜",sp:""}, {t:"待つわ",a:"あみん",sp:""}, {t:"赤いスイートピー",a:"松田聖子",sp:""}, {t:"チャコの海岸物語",a:"サザンオールスターズ",sp:""}],
+    1983: [{t:"時をかける少女",a:"原田知世",sp:""}, {t:"君に、胸キュン。",a:"YMO",sp:""}, {t:"禁区",a:"中森明菜",sp:""}, {t:"天国のキッス",a:"松田聖子",sp:""}],
+    1984: [{t:"涙のリクエスト",a:"チェッカーズ",sp:""}, {t:"飾りじゃないのよ涙は",a:"中森明菜",sp:""}, {t:"雨音はショパンの調べ",a:"小林麻美",sp:""}, {t:"モニカ",a:"吉川晃司",sp:""}],
+    1985: [{t:"ミ・アモーレ",a:"中森明菜",sp:""}, {t:"セーラー服を脱がさないで",a:"おニャン子クラブ",sp:""}, {t:"なんてったってアイドル",a:"小泉今日子",sp:""}, {t:"フレンズ",a:"REBECCA",sp:""}],
+    1986: [{t:"DESIRE -情熱-",a:"中森明菜",sp:""}, {t:"CHA-CHA-CHA",a:"石井明美",sp:""}, {t:"My Revolution",a:"渡辺美里",sp:""}, {t:"B・BLUE",a:"BOØWY",sp:""}],
+    1987: [{t:"STAR LIGHT",a:"光GENJI",sp:""}, {t:"Get Wild",a:"TM NETWORK",sp:""}, {t:"難破船",a:"中森明菜",sp:""}, {t:"CATCH ME",a:"中山美穂",sp:""}],
+    1988: [{t:"パラダイス銀河",a:"光GENJI",sp:""}, {t:"You were mine",a:"久保田利伸",sp:""}, {t:"FU-JI-TSU",a:"工藤静香",sp:""}, {t:"とんぼ",a:"長渕剛",sp:""}],
+    1989: [{t:"Diamonds",a:"プリンセス プリンセス",sp:""}, {t:"川の流れのように",a:"美空ひばり",sp:""}, {t:"淋しい熱帯魚",a:"Wink",sp:""}, {t:"黄砂に吹かれて",a:"工藤静香",sp:""}],
+    1990: [{t:"おどるポンポコリン",a:"B.B.クィーンズ",sp:""}, {t:"さよなら人類",a:"たま",sp:""}, {t:"真夏の果実",a:"サザンオールスターズ",sp:""}, {t:"愛は勝つ",a:"KAN",sp:""}],
+    1991: [{t:"ラブ・ストーリーは突然に",a:"小田和正",sp:""}, {t:"SAY YES",a:"CHAGE&ASKA",sp:""}, {t:"どんなときも。",a:"槇原敬之",sp:""}, {t:"Eyes to me",a:"DREAMS COME TRUE",sp:""}],
+    1992: [{t:"君がいるだけで",a:"米米CLUB",sp:""}, {t:"世界中の誰よりきっと",a:"中山美穂&WANDS",sp:""}, {t:"ZERO",a:"B'z",sp:""}, {t:"ガラガラヘビがやってくる",a:"とんねるず",sp:""}],
+    1993: [{t:"負けないで",a:"ZARD",sp:""}, {t:"YAH YAH YAH",a:"CHAGE&ASKA",sp:""}, {t:"愛のままにわがままに 僕は君だけを傷つけない",a:"B'z",sp:""}, {t:"ロード",a:"THE 虎舞竜",sp:""}],
+    1994: [{t:"innocent world",a:"Mr.Children",sp:""}, {t:"BOY MEETS GIRL",a:"trf",sp:""}, {t:"恋しさと せつなさと 心強さと",a:"篠原涼子 with t.komuro",sp:""}, {t:"今夜はブギー・バック",a:"小沢健二 featuring スチャダラパー",sp:""}],
+    1995: [{t:"LOVE LOVE LOVE",a:"DREAMS COME TRUE",sp:""}, {t:"WOW WAR TONIGHT",a:"H Jungle with t",sp:""}, {t:"Overnight Sensation",a:"trf",sp:""}, {t:"HELLO",a:"福山雅治",sp:""}],
+    1996: [{t:"Don't wanna cry",a:"安室奈美恵",sp:""}, {t:"DEPARTURES",a:"globe",sp:""}, {t:"名もなき詩",a:"Mr.Children",sp:""}, {t:"アジアの純真",a:"PUFFY",sp:""}],
+    1997: [{t:"CAN YOU CELEBRATE?",a:"安室奈美恵",sp:""}, {t:"HOWEVER",a:"GLAY",sp:""}, {t:"White Love",a:"SPEED",sp:""}, {t:"硝子の少年",a:"KinKi Kids",sp:""}],
+    1998: [{t:"Automatic",a:"宇多田ヒカル",sp:""}, {t:"HONEY",a:"L'Arc~en~Ciel",sp:""}, {t:"夜空ノムコウ",a:"SMAP",sp:""}, {t:"ピンク スパイダー",a:"hide with Spread Beaver",sp:""}],
+    1999: [{t:"LOVEマシーン",a:"モーニング娘。",sp:""}, {t:"First Love",a:"宇多田ヒカル",sp:""}, {t:"だんご3兄弟",a:"速水けんたろう・茂森あゆみ",sp:""}, {t:"Boys & Girls",a:"浜崎あゆみ",sp:""}],
+    2000: [{t:"TSUNAMI",a:"サザンオールスターズ",sp:""}, {t:"桜坂",a:"福山雅治",sp:""}, {t:"SEASONS",a:"浜崎あゆみ",sp:""}, {t:"ギブス",a:"椎名林檎",sp:""}],
+    2001: [{t:"Dearest",a:"浜崎あゆみ",sp:""}, {t:"Can You Keep A Secret?",a:"宇多田ヒカル",sp:""}, {t:"小さな恋のうた",a:"MONGOL800",sp:""}, {t:"fragile",a:"Every Little Thing",sp:""}],
+    2002: [{t:"ワダツミの木",a:"元ちとせ",sp:""}, {t:"亜麻色の髪の乙女",a:"島谷ひとみ",sp:""}, {t:"大きな古時計",a:"平井堅",sp:""}, {t:"楽園ベイベー",a:"RIP SLYME",sp:""}],
+    2003: [{t:"世界に一つだけの花",a:"SMAP",sp:""}, {t:"雪の華",a:"中島美嘉",sp:""}, {t:"さくら（独唱）",a:"森山直太朗",sp:""}, {t:"上海ハニー",a:"ORANGE RANGE",sp:""}],
+    2004: [{t:"瞳をとじて",a:"平井堅",sp:""}, {t:"花",a:"ORANGE RANGE",sp:""}, {t:"Sign",a:"Mr.Children",sp:""}, {t:"マツケンサンバII",a:"松平健",sp:""}],
+    2005: [{t:"青春アミーゴ",a:"修二と彰",sp:""}, {t:"さくら",a:"ケツメイシ",sp:""}, {t:"Butterfly",a:"倖田來未",sp:""}, {t:"粉雪",a:"レミオロメン",sp:""}],
+    2006: [{t:"Real Face",a:"KAT-TUN",sp:""}, {t:"千の風になって",a:"秋川雅史",sp:""}, {t:"気分上々↑↑",a:"mihimaru GT",sp:""}, {t:"三日月",a:"絢香",sp:""}],
+    2007: [{t:"蕾",a:"コブクロ",sp:""}, {t:"Love so sweet",a:"嵐",sp:""}, {t:"ポリリズム",a:"Perfume",sp:""}, {t:"メルト",a:"ryo feat. 初音ミク",sp:""}],
+    2008: [{t:"そばにいるね",a:"青山テルマ feat. SoulJa",sp:""}, {t:"羞恥心",a:"羞恥心",sp:""}, {t:"truth",a:"嵐",sp:""}, {t:"キセキ",a:"GReeeeN",sp:""}],
+    2009: [{t:"RIVER",a:"AKB48",sp:""}, {t:"YELL",a:"いきものがかり",sp:""}, {t:"Butterfly",a:"木村カエラ",sp:""}, {t:"WILD",a:"安室奈美恵",sp:""}],
+    2010: [{t:"ヘビーローテーション",a:"AKB48",sp:""}, {t:"会いたくて 会いたくて",a:"西野カナ",sp:""}, {t:"トイレの神様",a:"植村花菜",sp:""}, {t:"GENIE",a:"少女時代",sp:""}],
+    2011: [{t:"フライングゲット",a:"AKB48",sp:""}, {t:"マル・マル・モリ・モリ!",a:"薫と友樹、たまにムック。",sp:""}, {t:"PONPONPON",a:"きゃりーぱみゅぱみゅ",sp:""}, {t:"千本桜",a:"黒うさP feat. 初音ミク",sp:""}],
+    2012: [{t:"つけまつける",a:"きゃりーぱみゅぱみゅ",sp:""}, {t:"ギンガムチェック",a:"AKB48",sp:""}, {t:"夜の踊り子",a:"サカナクション",sp:""}, {t:"サラバ、愛しき悲しみたちよ",a:"ももいろクローバーZ",sp:""}],
+    2013: [{t:"恋するフォーチュンクッキー",a:"AKB48",sp:""}, {t:"紅蓮の弓矢",a:"Linked Horizon",sp:""}, {t:"潮騒のメモリー",a:"天野春子（小泉今日子）",sp:""}, {t:"RPG",a:"SEKAI NO OWARI",sp:""}],
+    2014: [{t:"ようかい体操第一",a:"Dream5",sp:""}, {t:"Dragon Night",a:"SEKAI NO OWARI",sp:""}, {t:"R.Y.U.S.E.I.",a:"三代目 J Soul Brothers",sp:""}, {t:"Darling",a:"西野カナ",sp:""}],
+    2015: [{t:"SUN",a:"星野源",sp:""}, {t:"私以外私じゃないの",a:"ゲスの極み乙女。",sp:""}, {t:"シュガーソングとビターステップ",a:"UNISON SQUARE GARDEN",sp:""}, {t:"クリスマスソング",a:"back number",sp:""}],
+    2016: [{t:"恋",a:"星野源",sp:""}, {t:"前前前世",a:"RADWIMPS",sp:""}, {t:"PPAP",a:"ピコ太郎",sp:""}, {t:"サイレントマジョリティー",a:"欅坂46",sp:""}],
+    2017: [{t:"打上花火",a:"DAOKO×米津玄師",sp:""}, {t:"不協和音",a:"欅坂46",sp:""}, {t:"EXCITE",a:"三浦大知",sp:""}, {t:"インフルエンサー",a:"乃木坂46",sp:""}],
+    2018: [{t:"Lemon",a:"米津玄師",sp:""}, {t:"U.S.A.",a:"DA PUMP",sp:""}, {t:"マリーゴールド",a:"あいみょん",sp:""}, {t:"パプリカ",a:"Foorin",sp:""}],
+    2019: [{t:"Pretender",a:"Official髭男dism",sp:""}, {t:"白日",a:"King Gnu",sp:""}, {t:"まちがいさがし",a:"菅田将暉",sp:""}, {t:"紅蓮華",a:"LiSA",sp:""}],
+    2020: [{t:"炎",a:"LiSA",sp:""}, {t:"Make you happy",a:"NiziU",sp:""}, {t:"うっせぇわ",a:"Ado",sp:""}, {t:"感電",a:"米津玄師",sp:""}],
+    2021: [{t:"怪物",a:"YOASOBI",sp:""}, {t:"Cry Baby",a:"Official髭男dism",sp:""}, {t:"踊り子",a:"Vaundy",sp:""}, {t:"Gifted.",a:"BE:FIRST",sp:""}],
+    2022: [{t:"新時代",a:"Ado",sp:""}, {t:"ダンスホール",a:"Mrs. GREEN APPLE",sp:""}, {t:"KICK BACK",a:"米津玄師",sp:""}, {t:"Subtitle",a:"Official髭男dism",sp:""}],
+    2023: [{t:"アイドル",a:"YOASOBI",sp:""}, {t:"ケセラセラ",a:"Mrs. GREEN APPLE",sp:""}, {t:"地球儀",a:"米津玄師",sp:""}, {t:"唱",a:"Ado",sp:""}],
+    2024: [{t:"Bling-Bang-Bang-Born",a:"Creepy Nuts",sp:""}, {t:"ライラック",a:"Mrs. GREEN APPLE",sp:""}, {t:"はいよろこんで",a:"こっちのけんと",sp:""}, {t:"GOAT",a:"Number_i",sp:""}],
+    2025: [{t:"IRIS OUT",a:"米津玄師",sp:""}, {t:"ROSE",a:"HANA",sp:""}, {t:"怪獣",a:"サカナクション",sp:""}, {t:"クスシキ",a:"Mrs. GREEN APPLE",sp:""}]
+  }},
+  { id: "idol",  name: "アイドル",       note: "アイドルの名曲",     years: {} },
+  { id: "anime", name: "アニソン",       note: "アニメ・特撮の主題歌", years: {} },
+  { id: "band",  name: "バンド・ロック", note: "バンドの代表曲",     years: {} },
+  { id: "vocalo",name: "ボカロ・ネット発", note: "2007年〜",        years: {} }
+];
